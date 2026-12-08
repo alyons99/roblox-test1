@@ -31,7 +31,7 @@ if sed -n '/^\[dependencies\]/,$p' wally.toml | grep -qE '^[A-Za-z].*='; then
   [[ -n $(ls -A Packages) ]] || step wally wally install
 fi
 step sourcemap rojo sourcemap test.project.json --output sourcemap.json
-step format    stylua --check src tests scripts/engine-runner.luau
+step format    stylua --check src tests scripts/engine-runner.luau scripts/cloud-test.luau
 step lint      selene src tests
 step typecheck luau-lsp analyze --definitions="$DEFS" --sourcemap=sourcemap.json \
                  --ignore="Packages/**" --ignore="tests/unit/run.luau" src tests/engine
@@ -48,7 +48,7 @@ if (( ENGINE )); then
       export "${BASH_REMATCH[1]}=$val"
     done < .env
   fi
-  step engine scripts/cloud-test.sh
+  step engine lune run scripts/cloud-test
 fi
 
 exit $fail

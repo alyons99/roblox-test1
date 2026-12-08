@@ -2,7 +2,6 @@
   "permissions": {
     "allow": [
       "Bash(scripts/verify.sh:*)",
-      "Bash(scripts/cloud-test.sh:*)",
       "Bash(rojo build:*)",
       "Bash(rojo sourcemap:*)",
       "Bash(wally install:*)",
@@ -31,13 +30,22 @@
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
-        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format.sh" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "lune run \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.luau\""
+          }
+        ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-verify.sh", "timeout": 300 }
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-verify.sh",
+            "timeout": 300
+          }
         ]
       }
     ]
