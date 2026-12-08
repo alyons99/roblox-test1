@@ -1,0 +1,2 @@
+--!strict
+-- Bootstraps client controllers (src/client/Controllers/*), same Init/Start lifecycle as the server.

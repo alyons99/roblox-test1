@@ -1,0 +1,7 @@
+Packages/
+ServerPackages/
+build/
+sourcemap.json
+.env
+.claude/.verify-attempts
+.claude/settings.local.json
