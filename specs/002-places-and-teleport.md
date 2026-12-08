@@ -19,7 +19,7 @@ exactly as they were when they entered. This is the skeleton every later locatio
 | Experience | Tavern place ID | Goblin Cave place ID | Universe ID |
 |---|---|---|---|
 | Tavern (dev) | NEEDS-HUMAN | NEEDS-HUMAN | NEEDS-HUMAN |
-| Tavern TEST | `.env` ROBLOX_PLACE_ID | `.env` ROBLOX_CAVE_PLACE_ID (new) | `.env` ROBLOX_UNIVERSE_ID |
+| Tavern TEST | `.env` 80498140094519 | `.env` 121192537878655 | `.env` 10782406920 |
 
 ## Components
 | Module | Kind | Responsibility |
