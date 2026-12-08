@@ -38,7 +38,16 @@ step typecheck luau-lsp analyze --definitions="$DEFS" --sourcemap=sourcemap.json
 step unit      lune run tests/unit/run
 
 if (( ENGINE )); then
-  if [[ -f .env ]]; then set -a; source .env; set +a; fi
+  # Parse .env as data (never executed): tolerates spaces around "=", quotes, CRLF, comments.
+  if [[ -f .env ]]; then
+    while IFS= read -r line || [[ -n $line ]]; do
+      line=${line%$'\r'}
+      [[ $line =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+      val=${BASH_REMATCH[2]%"${BASH_REMATCH[2]##*[![:space:]]}"}
+      val=${val#\"}; val=${val%\"}; val=${val#\'}; val=${val%\'}
+      export "${BASH_REMATCH[1]}=$val"
+    done < .env
+  fi
   step engine scripts/cloud-test.sh
 fi
 
