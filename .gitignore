@@ -5,3 +5,9 @@ sourcemap.json
 .env
 .claude/.verify-attempts
 .claude/settings.local.json
+
+# Local Studio place files: the published place is the copy that matters, not a file
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
