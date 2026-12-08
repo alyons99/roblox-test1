@@ -25,6 +25,12 @@ return {
 		local floored = Profile.fromData({ Coins = 2.5 })
 		assert(floored.Coins == 2, `expected 2, got {floored.Coins}`)
 	end,
+	["Profile: load failure kicks on live servers"] = function()
+		assert(Profile.onLoadFailure(false) == "Kick", "live server must kick, not play on a blank profile")
+	end,
+	["Profile: load failure in Studio uses a temporary profile"] = function()
+		assert(Profile.onLoadFailure(true) == "UseTemporary", "Studio should fall back to a temporary profile")
+	end,
 	["AC-3: loaded balance above MaxCoins is clamped"] = function()
 		local p = Profile.fromData({ Coins = Config.MaxCoins * 10 })
 		assert(p.Coins == Config.MaxCoins, `got {p.Coins}`)

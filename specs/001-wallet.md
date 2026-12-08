@@ -69,7 +69,9 @@ Other features (shops, rewards) will spend and grant coins through one server AP
 ## Decisions
 - **Fake player = a `Folder`.** Services key per-player state by `Instance`, not `Player`, so AC-4 can run in the headless server, which has no Players. `UserId` is read only in the PlayerAdded/PlayerRemoving handlers, which always get real Players.
 - **`Grant` with invalid n errors** (it's a programmer error and matches `Wallet.credit`). **`Grant` with no loaded profile returns nil**, and `Spend` returns false, so callers racing the profile load don't crash.
-- **Failed load → kick the player.** Letting them play on a blank profile would overwrite their real data on save. A player who was never loaded is never saved.
+- **Failed load → kick the player on live servers.** Letting them play on a blank profile would overwrite their real data on save. A player who was never loaded is never saved.
+- **Studio fallback (added after the first playtest):** in Studio, a failed load (usually because "Studio access to API services" is off) gives a **temporary** profile instead of a kick. It is never saved, and the server warns in Output. The choice lives in `Profile.onLoadFailure(isStudio)` and is unit tested.
+- **Floor in the project files (added after the first playtest):** `default.project.json` and `test.project.json` declare a `Workspace.Baseplate` and a `SpawnLocation`, because the built test place had no floor and players fell into the void. Rojo leaves other Workspace content alone. Covered by `smoke: place has a floor and a spawn`.
 - **No session locking. `SaveData` is a blind `UpdateAsync` write.** That's conservative for spec scope: two servers holding one profile could race, and the last write wins. See Follow-ups.
 - **Detach before saving.** This stops PlayerRemoving and BindToClose from both saving one player, and BindToClose waits for saves that are already in flight.
 - **AB-1 approach:**
@@ -99,8 +101,9 @@ AC-6, coin counter visible and live. Run `rojo serve`, connect from Studio, then
    `require(game.ServerScriptService.Server.Services.CurrencyService):Grant(game.Players:GetPlayers()[1], 1234)`
    Expected: the counter changes to the new value with thousands separators, with no visible delay (well under 0.2 s).
 3. **Phone:** Test → Device emulator → pick an iPhone with a notch (portrait and landscape) and a small Android phone. Expected: the counter stays top-right, isn't covered by the notch or core UI buttons, isn't clipped, and the text isn't tiny (minimum 120×36 px).
-4. **Persistence:** after step 2, stop and press Play again. Expected: the balance is still there. This needs "Enable Studio Access to API Services" turned on in Game Settings → Security.
-5. **Emoji:** confirm 🪙 renders on PC and on the phone emulator. If it doesn't, swap it for an image in a follow-up.
+4. **Studio fallback:** with Studio API access **off**, press Play. Expected: after about 3 s, a yellow "TEMPORARY profile" warning appears in Output, you are not kicked, and the counter shows `🪙 0`.
+5. **Persistence:** after step 2, stop and press Play again. Expected: the balance is still there. This needs "Enable Studio Access to API Services" turned on in Game Settings → Security.
+6. **Emoji:** confirm 🪙 renders on PC and on the phone emulator. If it doesn't, swap it for an image in a follow-up.
 
 ## Follow-ups
 - **Session locking / stale-write guard:** add a lock or a save counter checked in the `UpdateAsync` transform so a stale server can't overwrite newer data. That's needed before real money-like flows such as shops.

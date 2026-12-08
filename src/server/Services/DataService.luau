@@ -4,6 +4,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Profile = require(ReplicatedStorage.Shared.Pure.Profile)
@@ -15,6 +16,8 @@ local DataService = {}
 
 -- Keyed by Instance (not Player) so engine tests can use a stand-in. Entries are removed on detach.
 local profiles: { [Instance]: Profile } = {}
+-- Studio-only profiles created when loading failed. Never saved. Cleared on detach.
+local temporary: { [Instance]: true } = {}
 local loadedCallbacks: { LoadedCallback } = {}
 local stores: { [string]: DataStore } = {}
 local started = false
@@ -76,6 +79,11 @@ function DataService:SaveData(userId: number, profile: Profile, scope: string?):
 	return ok
 end
 
+-- True for a Studio fallback profile that will not be saved.
+function DataService:IsTemporary(player: Instance): boolean
+	return temporary[player] == true
+end
+
 function DataService:GetProfile(player: Instance): Profile?
 	return profiles[player]
 end
@@ -90,6 +98,7 @@ end
 
 function DataService:DetachProfile(player: Instance)
 	profiles[player] = nil
+	temporary[player] = nil
 end
 
 -- Calls cb for every profile already loaded and every one loaded later.
@@ -102,13 +111,23 @@ end
 
 local function onPlayerAdded(player: Player)
 	local ok, profile = DataService:LoadData(player.UserId)
+	local isTemporary = false
 	if not ok then
-		-- Don't let them play on a blank profile: saving it would overwrite their real data.
-		player:Kick("Couldn't load your data. Please rejoin.")
-		return
+		if Profile.onLoadFailure(RunService:IsStudio()) == "Kick" then
+			player:Kick("Couldn't load your data. Please rejoin.")
+			return
+		end
+		warn(
+			"[DataService] Couldn't load data in Studio, so you're playing on a TEMPORARY profile that won't be saved. "
+				.. "To test saving, turn on Game Settings > Security > Enable Studio Access to API Services."
+		)
+		isTemporary = true
 	end
 	if player.Parent ~= Players then
 		return -- left while loading; nothing to save
+	end
+	if isTemporary then
+		temporary[player] = true
 	end
 	DataService:AttachProfile(player, profile)
 end
@@ -120,8 +139,12 @@ local function saveAndRelease(player: Player)
 	if not profile then
 		return -- never loaded, load failed, or already being saved: never save twice or over stored data
 	end
+	local isTemporary = temporary[player] == true
 	-- Detach first so PlayerRemoving and BindToClose can't both save this player.
 	DataService:DetachProfile(player)
+	if isTemporary then
+		return -- Studio fallback profile: never written over stored data
+	end
 	savesInFlight += 1
 	if not DataService:SaveData(player.UserId, profile) then
 		warn(`[DataService] giving up saving {player.UserId}; changes this session are lost`)
