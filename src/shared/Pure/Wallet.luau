@@ -10,6 +10,7 @@ local function assertAmount(n: number)
 	end
 end
 
+-- Adds n coins. Clamps at Config.MaxCoins rather than erroring.
 function Wallet.credit(balance: number, n: number): number
 	assertAmount(n)
 	return math.min(balance + n, Config.MaxCoins)
@@ -22,6 +23,20 @@ function Wallet.debit(balance: number, n: number): (boolean, number)
 		return false, balance
 	end
 	return true, balance - n
+end
+
+-- 1234567 -> "1,234,567"
+function Wallet.format(n: number): string
+	local s = tostring(math.floor(n))
+	local sign, digits = string.match(s, "^(-?)(%d+)$")
+	if not digits then
+		return s
+	end
+	local out = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")))
+	if string.sub(out, 1, 1) == "," then
+		out = string.sub(out, 2)
+	end
+	return (sign or "") .. out
 end
 
 return Wallet
