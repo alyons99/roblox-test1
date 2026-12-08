@@ -16,4 +16,10 @@ return table.freeze({
 	CoinCounterMinSize = { X = 120, Y = 36 }, -- pixels, keeps it legible on phones
 	CoinCounterMaxSize = { X = 260, Y = 56 },
 	CoinCounterMargin = 12, -- pixels from the top-right safe-area corner
+	CoinCounterTextColor = { R = 255, G = 215, B = 64 },
+	CoinCounterBackgroundColor = { R = 20, G = 20, B = 24 },
+	CoinCounterBackgroundTransparency = 0.25,
+	CoinCounterCornerRadius = 0.25, -- fraction of the label's height
+	CoinCounterPaddingX = 0.06, -- fraction of the label's width
+	CoinCounterPaddingY = 0.12, -- fraction of the label's height
 })

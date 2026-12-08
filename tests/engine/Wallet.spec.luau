@@ -44,8 +44,11 @@ return {
 	["AC-4: Grant updates leaderstats.Coins and profile"] = function()
 		local fake = Instance.new("Folder")
 		fake.Name = "FakePlayer"
+		-- Exercise the production wiring: Start subscribes to OnProfileLoaded, which creates leaderstats.
+		-- Start is idempotent, so this is safe whether or not main.server already ran it.
+		CurrencyService:Start()
 		DataService:AttachProfile(fake, Profile.new())
-		CurrencyService:SetupPlayer(fake)
+		task.wait() -- OnProfileLoaded callbacks are task.spawn'ed
 
 		local ok, err = pcall(function()
 			local start = Config.StartingCoins
@@ -108,7 +111,15 @@ return {
 			)
 		end
 		-- Every remote anywhere the client can see is declared, and reviewed as safe.
-		for _, root in { ReplicatedStorage, workspace } :: { Instance } do
+		local roots: { Instance } = {
+			ReplicatedStorage,
+			workspace,
+			game:GetService("ReplicatedFirst"),
+			game:GetService("StarterGui"),
+			game:GetService("StarterPlayer"),
+			game:GetService("StarterPack"),
+		}
+		for _, root in roots do
 			for _, inst in root:GetDescendants() do
 				if isRemote(inst) then
 					assert(inst.Parent == folder, `stray remote outside Remotes: {inst:GetFullName()}`)

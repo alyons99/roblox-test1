@@ -1,6 +1,6 @@
 # 001: Coin wallet
 
-Status: in-progress
+Status: done
 Mode: autonomous
 
 ## Objective
@@ -65,3 +65,45 @@ Other features (shops, rewards) will spend and grant coins through one server AP
 - DataStore access inside an Open Cloud Luau Execution task may be unavailable or throttled. AC-5 would then be blocked, not faked.
 - Unknown whether `main.server.luau` runs in the execution session. Engine tests must not depend on bootstrap order and must not double-Init (services guard against it).
 - No session locking (two servers could race on one profile). That's out of scope for this spec and listed as a follow-up.
+
+## Decisions
+- **Fake player = a `Folder`.** Services key per-player state by `Instance`, not `Player`, so AC-4 can run in the headless server, which has no Players. `UserId` is read only in the PlayerAdded/PlayerRemoving handlers, which always get real Players.
+- **`Grant` with invalid n errors** (it's a programmer error and matches `Wallet.credit`). **`Grant` with no loaded profile returns nil**, and `Spend` returns false, so callers racing the profile load don't crash.
+- **Failed load → kick the player.** Letting them play on a blank profile would overwrite their real data on save. A player who was never loaded is never saved.
+- **No session locking. `SaveData` is a blind `UpdateAsync` write.** That's conservative for spec scope: two servers holding one profile could race, and the last write wins. See Follow-ups.
+- **Detach before saving.** This stops PlayerRemoving and BindToClose from both saving one player, and BindToClose waits for saves that are already in flight.
+- **AB-1 approach:**
+  - All remotes must be declared in `Remotes.luau` and sit in the `Remotes` folder. The test scans ReplicatedStorage, Workspace, ReplicatedFirst, StarterGui, StarterPlayer and StarterPack.
+  - Remote names must not look like currency names.
+  - Each remote must be listed in the test's `REVIEWED_SAFE_REMOTES`. Adding any remote fails AB-1 until a person classifies it, on purpose.
+  - Today there are no remotes, and balance reaches the client only through server-owned `leaderstats`.
+- AC-1 to AC-3 already passed against the starter `Wallet.luau`. Tests were extended (inf, exact debit, invalid debit, clamp at cap) rather than the code changed. `Wallet.format` was added for the UI.
+- The AC-5 test writes a fixed key `u_-1` in scope `engine-tests` and doesn't delete it, so storage doesn't grow between runs.
+- The empty `.gitkeep` files in `Services/` and `Controllers/` were removed now that those folders have modules.
+
+## Results
+| AC | Evidence (test name / command) | Status |
+|----|-------------------------------|--------|
+| AC-1 | `tests/unit/Wallet.spec.luau`: `AC-1: credit adds positive integers`, `AC-1: credit rejects zero, negative, fractional, NaN, inf` (`scripts/verify.sh`, unit: 12 passed) | pass |
+| AC-2 | `AC-2: debit with insufficient funds leaves balance unchanged`, `AC-2: debit with enough funds subtracts`, `AC-2: debit rejects invalid amounts` | pass |
+| AC-3 | `AC-3: credit clamps at MaxCoins instead of erroring` (Wallet.spec), `AC-3: loaded balance above MaxCoins is clamped` (Profile.spec) | pass |
+| AC-4 | `tests/engine/Wallet.spec.luau`: `AC-4: Grant updates leaderstats.Coins and profile` (goes through the real Start → OnProfileLoaded → SetupPlayer wiring), `AC-4: Grant without a loaded profile returns nil and creates nothing` (`scripts/verify.sh --engine`, engine: 5 passed, 0 failed) | pass |
+| AC-5 | `AC-5: DataService round-trips a profile in a test scope` (real DataStore, scope `engine-tests`) | pass |
+| AC-6 | manual, see Needs human playtest | needs playtest |
+| AB-1 | `AB-1: no remote can change the client's balance`. It passes trivially today because no remotes exist, and it fails as a tripwire when an unreviewed remote is added. | pass |
+
+## Needs human playtest
+AC-6, coin counter visible and live. Run `rojo serve`, connect from Studio, then:
+1. **PC:** press Play. Expected: a dark rounded pill top-right shows `🪙 0` (or your saved balance), clear of the Roblox top bar, and the text is readable.
+2. **Live update:** with Play running, switch to the Server view and run in the command bar:
+   `require(game.ServerScriptService.Server.Services.CurrencyService):Grant(game.Players:GetPlayers()[1], 1234)`
+   Expected: the counter changes to the new value with thousands separators, with no visible delay (well under 0.2 s).
+3. **Phone:** Test → Device emulator → pick an iPhone with a notch (portrait and landscape) and a small Android phone. Expected: the counter stays top-right, isn't covered by the notch or core UI buttons, isn't clipped, and the text isn't tiny (minimum 120×36 px).
+4. **Persistence:** after step 2, stop and press Play again. Expected: the balance is still there. This needs "Enable Studio Access to API Services" turned on in Game Settings → Security.
+5. **Emoji:** confirm 🪙 renders on PC and on the phone emulator. If it doesn't, swap it for an image in a follow-up.
+
+## Follow-ups
+- **Session locking / stale-write guard:** add a lock or a save counter checked in the `UpdateAsync` transform so a stale server can't overwrite newer data. That's needed before real money-like flows such as shops.
+- **Periodic autosave:** today data saves only on leave and shutdown, so a server crash loses the session's changes.
+- **Read `Version` in `Profile.fromData`** once a second schema version exists (a migration hook).
+- `main.server.luau` doesn't require `Remotes`. Once the first remote is added, require it from the server bootstrap so the folder exists before clients wait on it.

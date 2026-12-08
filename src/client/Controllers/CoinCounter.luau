@@ -20,9 +20,10 @@ local function buildGui(parent: Instance): TextLabel
 	label.AnchorPoint = Vector2.new(1, 0)
 	label.Position = UDim2.new(1, -Config.CoinCounterMargin, 0, Config.CoinCounterMargin)
 	label.Size = UDim2.fromScale(Config.CoinCounterSize.X, Config.CoinCounterSize.Y)
-	label.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
-	label.BackgroundTransparency = 0.25
-	label.TextColor3 = Color3.fromRGB(255, 215, 64)
+	local bg, fg = Config.CoinCounterBackgroundColor, Config.CoinCounterTextColor
+	label.BackgroundColor3 = Color3.fromRGB(bg.R, bg.G, bg.B)
+	label.BackgroundTransparency = Config.CoinCounterBackgroundTransparency
+	label.TextColor3 = Color3.fromRGB(fg.R, fg.G, fg.B)
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
 	label.TextXAlignment = Enum.TextXAlignment.Right
@@ -34,14 +35,14 @@ local function buildGui(parent: Instance): TextLabel
 	constraint.Parent = label
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.25, 0)
+	corner.CornerRadius = UDim.new(Config.CoinCounterCornerRadius, 0)
 	corner.Parent = label
 
 	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0.06, 0)
-	padding.PaddingRight = UDim.new(0.06, 0)
-	padding.PaddingTop = UDim.new(0.12, 0)
-	padding.PaddingBottom = UDim.new(0.12, 0)
+	padding.PaddingLeft = UDim.new(Config.CoinCounterPaddingX, 0)
+	padding.PaddingRight = UDim.new(Config.CoinCounterPaddingX, 0)
+	padding.PaddingTop = UDim.new(Config.CoinCounterPaddingY, 0)
+	padding.PaddingBottom = UDim.new(Config.CoinCounterPaddingY, 0)
 	padding.Parent = label
 
 	label.Parent = gui

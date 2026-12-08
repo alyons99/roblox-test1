@@ -7,7 +7,7 @@ type Controller = { Init: ((any) -> ())?, Start: ((any) -> ())? } -- any: contro
 local controllers: { Controller } = {}
 for _, child in controllersFolder:GetChildren() do
 	if child:IsA("ModuleScript") then
-		table.insert(controllers, require(child) :: any)
+		table.insert(controllers, require(child) :: any) -- any: see Controller type
 	end
 end
 for _, c in controllers do
