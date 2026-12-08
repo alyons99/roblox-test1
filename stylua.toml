@@ -3,3 +3,4 @@ column_width = 120
 indent_type = "Tabs"
 quote_style = "AutoPreferDouble"
 call_parentheses = "Always"
+line_endings = "Unix"

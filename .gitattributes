@@ -1,0 +1,6 @@
+# Keep LF on every OS. StyLua checks line endings, and bash scripts break with CRLF.
+* text=auto eol=lf
+*.rbxl binary
+*.rbxm binary
+*.rbxlx text eol=lf
+*.rbxmx text eol=lf
